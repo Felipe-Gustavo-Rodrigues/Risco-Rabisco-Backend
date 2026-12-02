@@ -1,0 +1,75 @@
+﻿using System;
+using System.Collections.Generic;
+using Microsoft.EntityFrameworkCore;
+
+namespace RiscoERabisco.Models;
+
+public partial class DatabaseRiscoErabiscoContext : DbContext
+{
+    public DatabaseRiscoErabiscoContext()
+    {
+    }
+
+    public DatabaseRiscoErabiscoContext(DbContextOptions<DatabaseRiscoErabiscoContext> options)
+        : base(options)
+    {
+    }
+
+    public virtual DbSet<Tarefa> Tarefas { get; set; }
+
+    public virtual DbSet<Usuario> Usuarios { get; set; }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        => optionsBuilder.UseMySql("server=localhost;database=databaseRiscoERabisco;user=root", Microsoft.EntityFrameworkCore.ServerVersion.Parse("10.4.24-mariadb"));
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .UseCollation("utf8mb4_general_ci")
+            .HasCharSet("utf8mb4");
+
+        modelBuilder.Entity<Tarefa>(entity =>
+        {
+            entity.HasKey(e => e.IdTarefa).HasName("PRIMARY");
+
+            entity.ToTable("tarefa");
+
+            entity.HasIndex(e => e.IdUsuario, "Id_Usuario");
+
+            entity.Property(e => e.IdTarefa)
+                .HasColumnType("int(11)")
+                .HasColumnName("Id_Tarefa");
+            entity.Property(e => e.DataCriacao)
+                .HasDefaultValueSql("current_timestamp()")
+                .HasColumnType("timestamp");
+            entity.Property(e => e.IdUsuario)
+                .HasColumnType("int(11)")
+                .HasColumnName("Id_Usuario");
+            entity.Property(e => e.TextoTarefa).HasMaxLength(1000);
+
+            entity.HasOne(d => d.IdUsuarioNavigation).WithMany(p => p.Tarefas)
+                .HasForeignKey(d => d.IdUsuario)
+                .HasConstraintName("tarefa_ibfk_1");
+        });
+
+        modelBuilder.Entity<Usuario>(entity =>
+        {
+            entity.HasKey(e => e.IdUsuario).HasName("PRIMARY");
+
+            entity.ToTable("usuario");
+
+            entity.HasIndex(e => e.Email, "Email").IsUnique();
+
+            entity.Property(e => e.IdUsuario)
+                .HasColumnType("int(11)")
+                .HasColumnName("Id_Usuario");
+            entity.Property(e => e.Email).HasMaxLength(100);
+            entity.Property(e => e.Nome).HasMaxLength(100);
+            entity.Property(e => e.Senha).HasMaxLength(255);
+        });
+
+        OnModelCreatingPartial(modelBuilder);
+    }
+
+    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+}
