@@ -17,10 +17,12 @@ public partial class DatabaseRiscoErabiscoContext : DbContext
 
     public virtual DbSet<Tarefa> Tarefas { get; set; }
 
+    public virtual DbSet<ResetSenhaToken> ResetSenhaToken { get; set; }
+
+    public virtual DbSet<UsuarioPendente> UsuarioPendente { get; set; }
+
     public virtual DbSet<Usuario> Usuarios { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.UseMySql("server=localhost;database=databaseRiscoERabisco;user=root", Microsoft.EntityFrameworkCore.ServerVersion.Parse("10.4.24-mariadb"));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -66,6 +68,34 @@ public partial class DatabaseRiscoErabiscoContext : DbContext
             entity.Property(e => e.Email).HasMaxLength(100);
             entity.Property(e => e.Nome).HasMaxLength(100);
             entity.Property(e => e.Senha).HasMaxLength(255);
+        });
+
+        modelBuilder.Entity<ResetSenhaToken>(entity =>
+        {
+            entity.HasKey(e => e.IdTokenReset).HasName("PRIMARY");
+
+            entity.ToTable("resetsenhatoken"); // Nome da tabela no MySQL
+
+            entity.Property(e => e.IdTokenReset)
+                .HasColumnType("int(11)")
+                .HasColumnName("Id_TokenReset");
+
+            entity.Property(e => e.Email).HasMaxLength(100);
+            entity.Property(e => e.Token).HasMaxLength(255);
+            entity.Property(e => e.DataExpiracao).HasColumnType("datetime");
+            entity.Property(e => e.Usado).HasColumnType("tinyint(1)"); // Ou bool dependendo do mapeamento padrão
+        });
+
+        modelBuilder.Entity<UsuarioPendente>(entity =>
+        {
+            entity.HasKey(e => e.IdPendente).HasName("PRIMARY");
+            entity.ToTable("usuario_pendente");
+            entity.Property(e => e.IdPendente).HasColumnName("Id_Pendente");
+            entity.Property(e => e.Email).HasMaxLength(100);
+            entity.Property(e => e.Nome).HasMaxLength(100);
+            entity.Property(e => e.SenhaHash).HasMaxLength(255);
+            entity.Property(e => e.Token).HasMaxLength(255);
+            entity.Property(e => e.DataExpiracao).HasColumnType("datetime");
         });
 
         OnModelCreatingPartial(modelBuilder);
