@@ -46,5 +46,13 @@ namespace RiscoERabisco.Dto
             [StringLength(100, MinimumLength = 5, ErrorMessage = "Tamanho do email deve estar entre 5 a 100 carateres")]
             public string Email { get; set; } = null!;
         }
+
+        public class MudarSenhaUsuarioDto
+        {
+
+            [Required]
+            [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,100}$", ErrorMessage = "A senha deve ter letra minuscula, maiuscula e numeros e no minimo 8 caracteres")]
+            public string Senha { get; set; } = null!;
+        }
     }
 }

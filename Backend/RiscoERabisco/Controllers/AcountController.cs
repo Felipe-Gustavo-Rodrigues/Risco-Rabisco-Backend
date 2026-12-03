@@ -50,24 +50,13 @@ namespace RiscoERabisco.Controllers
 
         //Para quando ja esta logado ou quando o usuario logado for o administrador (id = 1) e quiser trocar a senha de outro usuario
         [HttpPost("trocar-senha/{id}")]
-        [Authorize]
-        public async Task<IActionResult> TrocarSenha([FromBody] UsuarioDto.LoginUsuarioDto user, [FromRoute] int id)
+        [Authorize(Policy = "Adm")]
+        public async Task<IActionResult> TrocarSenha([FromBody] UsuarioDto.MudarSenhaUsuarioDto user, [FromRoute] int id)
         {
-            var claimValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(claimValue) || !int.TryParse(claimValue, out int idUsuarioLogado))
-            {
-                return Unauthorized(new { mensagem = "Usuário não autenticado." });
-            }
-
-            if (idUsuarioLogado != id && idUsuarioLogado != 1)
-            {
-                return Forbid();
-            }
-
-            var usuarioExistente = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == user.Email);
+            var usuarioExistente = await _context.Usuarios.FindAsync(id);
             if (usuarioExistente == null)
             {
-                return Unauthorized(new { mensagem = "E-mail ou senha inválidos" });
+                return NotFound("Nenhum usuario encontrado");
             }
 
             var hash = new PasswordHasher<Usuario>();
