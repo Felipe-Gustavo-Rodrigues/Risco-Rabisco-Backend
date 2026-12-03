@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using RiscoERabisco.Dto;
 using RiscoERabisco.Models;
 
 namespace RiscoERabisco.Controllers
@@ -26,42 +28,77 @@ namespace RiscoERabisco.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Tarefa>>> GetTarefas()
         {
-          if (_context.Tarefas == null)
-          {
-              return NotFound();
-          }
-            return await _context.Tarefas.ToListAsync();
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            if (_context.Tarefas == null)
+            {
+                return NotFound();
+            }
+
+            if (idUsuarioLogado == 1)
+            {
+                var todasTarefas = await _context.Tarefas.ToListAsync();
+                return Ok(todasTarefas);
+            }
+
+            var tarefasDoUsuario = await _context.Tarefas
+                .Where(a => a.IdUsuario == idUsuarioLogado)
+                .ToListAsync();
+
+            return Ok(tarefasDoUsuario);
         }
 
         // GET: api/Tarefas/5
         [HttpGet("{id}")]
         public async Task<ActionResult<Tarefa>> GetTarefa(int id)
         {
-          if (_context.Tarefas == null)
-          {
-              return NotFound();
-          }
-            var tarefa = await _context.Tarefas.FindAsync(id);
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-            if (tarefa == null)
+            if (_context.Tarefas == null)
             {
                 return NotFound();
             }
 
-            return tarefa;
+            if (idUsuarioLogado == 1)
+            {
+                var tarefaAdmin = await _context.Tarefas.FindAsync(id);
+                if (tarefaAdmin == null)
+                {
+                    return NotFound(new { mensagem = "Tarefa não encontrada." });
+                }
+                return Ok(tarefaAdmin);
+            }
+
+            var tarefaUsuario = await _context.Tarefas
+                .FirstOrDefaultAsync(a => a.IdUsuario == idUsuarioLogado && a.IdTarefa == id);
+
+            if (tarefaUsuario == null)
+            {
+                return NotFound(new { mensagem = "Tarefa não encontrada ou sem permissão." });
+            }
+
+            return Ok(tarefaUsuario);
         }
 
         // PUT: api/Tarefas/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutTarefa(int id, Tarefa tarefa)
+        public async Task<IActionResult> PutTarefa(int id, TarefasDto.UpdateTarefaDto tarefaDto)
         {
-            if (id != tarefa.IdTarefa)
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var tarefaExistente = await _context.Tarefas.FindAsync(id);
+
+            if (tarefaExistente == null)
             {
-                return BadRequest();
+                return NotFound(new { mensagem = "Tarefa não encontrada." });
             }
 
-            _context.Entry(tarefa).State = EntityState.Modified;
+            if (tarefaExistente.IdUsuario != idUsuarioLogado && idUsuarioLogado != 1)
+            {
+                return Forbid();
+            }
+
+            tarefaExistente.TextoTarefa = tarefaDto.TextoTarefa;
+            tarefaExistente.StatusConclusao = tarefaDto.StatusConclusao;
 
             try
             {
@@ -82,33 +119,97 @@ namespace RiscoERabisco.Controllers
             return NoContent();
         }
 
-        // POST: api/Tarefas
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [HttpPost]
-        public async Task<ActionResult<Tarefa>> PostTarefa(Tarefa tarefa)
+        // PATCH: api/Tarefas/5/texto
+        [HttpPatch("{id}/texto")]
+        public async Task<IActionResult> PatchTextoTarefa(int id, TarefasDto.UpdateTextoTarefaDto tarefaDto)
         {
-          if (_context.Tarefas == null)
-          {
-              return Problem("Entity set 'DatabaseRiscoErabiscoContext.Tarefas'  is null.");
-          }
-            _context.Tarefas.Add(tarefa);
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var tarefaExistente = await _context.Tarefas.FindAsync(id);
+
+            if (tarefaExistente == null)
+            {
+                return NotFound(new { mensagem = "Tarefa não encontrada." });
+            }
+
+            if (tarefaExistente.IdUsuario != idUsuarioLogado && idUsuarioLogado != 1)
+            {
+                return Forbid();
+            }
+
+            tarefaExistente.TextoTarefa = tarefaDto.TextoTarefa;
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction("GetTarefa", new { id = tarefa.IdTarefa }, tarefa);
+            return NoContent();
+        }
+
+        // PATCH: api/Tarefas/5/status
+        [HttpPatch("{id}/status")]
+        public async Task<IActionResult> PatchStatusTarefa(int id, TarefasDto.UpdateStatusTarefaDto tarefaDto)
+        {
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var tarefaExistente = await _context.Tarefas.FindAsync(id);
+
+            if (tarefaExistente == null)
+            {
+                return NotFound(new { mensagem = "Tarefa não encontrada." });
+            }
+
+            if (tarefaExistente.IdUsuario != idUsuarioLogado && idUsuarioLogado != 1)
+            {
+                return Forbid();
+            }
+
+            tarefaExistente.StatusConclusao = tarefaDto.StatusConclusao;
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        // POST: api/Tarefas
+        [HttpPost]
+        public async Task<ActionResult<Tarefa>> PostTarefa(TarefasDto.CreateTarefaDto tarefaDto)
+        {
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            if (_context.Tarefas == null)
+            {
+                return Problem("Entity set 'DatabaseRiscoErabiscoContext.Tarefas' is null.");
+            }
+
+            Tarefa novaTarefa = new Tarefa()
+            {
+                IdUsuario = idUsuarioLogado,
+                TextoTarefa = tarefaDto.TextoTarefa,
+                StatusConclusao = false,
+                DataCriacao = DateTime.Now
+            };
+
+            _context.Tarefas.Add(novaTarefa);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction(nameof(GetTarefa), new { id = novaTarefa.IdTarefa }, novaTarefa);
         }
 
         // DELETE: api/Tarefas/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteTarefa(int id)
         {
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
             if (_context.Tarefas == null)
             {
                 return NotFound();
             }
+
             var tarefa = await _context.Tarefas.FindAsync(id);
             if (tarefa == null)
             {
-                return NotFound();
+                return NotFound(new { mensagem = "Tarefa não encontrada." });
+            }
+
+            if (tarefa.IdUsuario != idUsuarioLogado && idUsuarioLogado != 1)
+            {
+                return Forbid();
             }
 
             _context.Tarefas.Remove(tarefa);
