@@ -119,8 +119,8 @@ namespace RiscoERabisco.Controllers
             return NoContent();
         }
 
-        // PATCH: api/Tarefas/5/texto
-        [HttpPatch("{id}/texto")]
+        // PATCH: api/Tarefas/texto/5
+        [HttpPatch("texto/{id}")]
         public async Task<IActionResult> PatchTextoTarefa(int id, TarefasDto.UpdateTextoTarefaDto tarefaDto)
         {
             int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -142,8 +142,8 @@ namespace RiscoERabisco.Controllers
             return NoContent();
         }
 
-        // PATCH: api/Tarefas/5/status
-        [HttpPatch("{id}/status")]
+        // PATCH: api/Tarefas/status/5
+        [HttpPatch("status/{id}")]
         public async Task<IActionResult> PatchStatusTarefa(int id, TarefasDto.UpdateStatusTarefaDto tarefaDto)
         {
             int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
