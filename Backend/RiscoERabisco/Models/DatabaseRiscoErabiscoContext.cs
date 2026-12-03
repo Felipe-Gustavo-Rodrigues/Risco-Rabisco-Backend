@@ -19,8 +19,6 @@ public partial class DatabaseRiscoErabiscoContext : DbContext
 
     public virtual DbSet<Usuario> Usuarios { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.UseMySql("server=localhost;database=databaseRiscoERabisco;user=root", Microsoft.EntityFrameworkCore.ServerVersion.Parse("10.4.24-mariadb"));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
