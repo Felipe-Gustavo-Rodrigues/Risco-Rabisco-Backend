@@ -37,11 +37,6 @@ namespace RiscoERabisco.Dto
             [Required]
             [StringLength(100, MinimumLength = 3, ErrorMessage = "Tamanho do nome deve estar entre 3 a 100 carateres")]
             public string Nome { get; set; } = null!;
-
-            [Required]
-            [EmailAddress]
-            [StringLength(100, MinimumLength = 5, ErrorMessage = "Tamanho do email deve estar entre 5 a 100 carateres")]
-            public string Email { get; set; } = null!;
         }
 
         public class RecuperarSenhaDto

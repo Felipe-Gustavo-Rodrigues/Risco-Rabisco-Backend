@@ -24,7 +24,7 @@ namespace RiscoERabisco.Controllers
             _emailService = emailService;
         }
 
-
+        //Login
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] UsuarioDto.LoginUsuarioDto user)
         {
@@ -48,7 +48,7 @@ namespace RiscoERabisco.Controllers
             return Ok(new { token });
         }
 
-
+        //Para quando ja esta logado ou quando o usuario logado for o administrador (id = 1) e quiser trocar a senha de outro usuario
         [HttpPost("trocar-senha/{id}")]
         [Authorize]
         public async Task<IActionResult> TrocarSenha([FromBody] UsuarioDto.LoginUsuarioDto user, [FromRoute] int id)
@@ -79,7 +79,7 @@ namespace RiscoERabisco.Controllers
             return Ok(new { mensagem = "Senha alterada com sucesso" });
         }
 
-        // 1. ENDPOINT: Solicitar o envio do e-mail de recuperação
+        // Solicitar o envio do e-mail de recuperação
         [HttpPost("esqueci-senha")]
         public async Task<IActionResult> EsqueciSenha([FromBody] RecuperarSenhaDto.SolicitarRecuperacaoDto dto)
         {
@@ -112,6 +112,7 @@ namespace RiscoERabisco.Controllers
             return Ok(new { mensagem = "E-mail de recuperação enviado com sucesso." });
         }
 
+        //Redefinir a senha usando o token enviado por e-mail
         [HttpPost("redefinir-senha")]
         public async Task<IActionResult> RedefinirSenha([FromBody] RecuperarSenhaDto.RedefinirSenhaDto dto)
         {

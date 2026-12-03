@@ -21,12 +21,14 @@ namespace RiscoERabisco.Controllers
     public class UsuariosController : ControllerBase
     {
         private readonly DatabaseRiscoErabiscoContext _context;
+        private readonly EmailService _emailServices;
         private readonly Token _token;
 
-        public UsuariosController(DatabaseRiscoErabiscoContext context, Token token)
+        public UsuariosController(DatabaseRiscoErabiscoContext context, Token token, EmailService emailServices)
         {
             _context = context;
             _token = token;
+            _emailServices = emailServices;
         }
 
         // GET: api/Usuarios
@@ -43,13 +45,17 @@ namespace RiscoERabisco.Controllers
 
         // GET: api/Usuarios/5
         [HttpGet("{id}")]
-        [Authorize(Policy = "Adm")]
         public async Task<ActionResult<Usuario>> GetUsuario(int id)
         {
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
           if (_context.Usuarios == null)
           {
               return NotFound();
           }
+          if(idUsuarioLogado != id && idUsuarioLogado != 1)
+            {
+                return Forbid();
+            }
             var usuario = await _context.Usuarios.FindAsync(id);
 
             if (usuario == null)
@@ -76,13 +82,8 @@ namespace RiscoERabisco.Controllers
             {
                 return Forbid();
             }
-            if (UsuarioEmailVerificar(usuario.Email))
-            {
-                return BadRequest("Email ja cadastrado");
-            }
 
             usuarioExistente.Nome = usuario.Nome;
-            usuarioExistente.Email = usuario.Email;
 
             try
             {
@@ -102,32 +103,73 @@ namespace RiscoERabisco.Controllers
 
             return NoContent();
         }
-
-        // POST: api/Usuarios
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        //Precisa ser o ususairo que está logado para mudar os dados do usuario(troca anonimo para autorizado)
-        [HttpPost]
+        
+        //Inciar o cadastro com os dados para enviar depois o token para email apra finalizar
+        [HttpPost("iniciar-cadastro")]
         [AllowAnonymous]
-        public async Task<ActionResult<Usuario>> PostUsuario(UsuarioDto.CreateUsuarioDto usuario)
+        public async Task<IActionResult> IniciarCadastro([FromBody] UsuarioDto.CreateUsuarioDto usuarioDto)
         {
-            Usuario usuarioExistente = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == usuario.Email);
-            if (usuarioExistente != null)
+            var emailJaCadastrado = await _context.Usuarios.AnyAsync(u => u.Email == usuarioDto.Email);
+            if (emailJaCadastrado)
             {
-                return BadRequest("Email já cadastrado.");
+                return BadRequest(new { mensagem = "Este e-mail já está cadastrado no sistema." });
             }
+
+            var pendentesAntigos = _context.UsuarioPendente.Where(p => p.Email == usuarioDto.Email);
+            _context.UsuarioPendente.RemoveRange(pendentesAntigos);
+
+            var tempUsuario = new Usuario();
             var hash = new PasswordHasher<Usuario>();
+            string senhaHash = hash.HashPassword(tempUsuario, usuarioDto.Senha);
+
+            var usuarioPendente = new UsuarioPendente
+            {
+                Nome = usuarioDto.Nome,
+                Email = usuarioDto.Email,
+                SenhaHash = senhaHash,
+                Token = Guid.NewGuid().ToString(),
+                DataExpiracao = DateTime.UtcNow.AddMinutes(15) 
+            };
+
+            _context.UsuarioPendente.Add(usuarioPendente);
+            await _context.SaveChangesAsync();
+
+            var corpoEmail = $"<p>Olá {usuarioPendente.Nome},</p><p>Use o codigo abaixo para poder criar a conta:</p><p>{usuarioPendente.Token}</p>";
+
+            await _emailServices.EnviarEmailAsync(usuarioPendente.Email, "Confirme seu Cadastro - Risco & Rabisco", corpoEmail);
+
+            return Ok(new { mensagem = "Cadastro iniciado! Verifique seu e-mail para confirmar a conta." });
+        }
+
+        // Finizar o cadastro usando os dados do token e da tabela auxiliar
+        [HttpPost("finalizar-cadastro")]
+        [AllowAnonymous]
+        public async Task<IActionResult> FinalizarCadastro([FromQuery] string token)
+        {
+            var pendente = await _context.UsuarioPendente
+                .FirstOrDefaultAsync(p => p.Token == token && p.DataExpiracao > DateTime.UtcNow);
+
+            if (pendente == null)
+            {
+                return BadRequest(new { mensagem = "Token de confirmação inválido ou expirado." });
+            }
+
             var novoUsuario = new Usuario
             {
-                Nome = usuario.Nome,
-                Email = usuario.Email,
-                Senha = hash.HashPassword(usuarioExistente, usuario.Senha)
+                Nome = pendente.Nome,
+                Email = pendente.Email,
+                Senha = pendente.SenhaHash
             };
 
             _context.Usuarios.Add(novoUsuario);
+
+            _context.UsuarioPendente.Remove(pendente);
+
             await _context.SaveChangesAsync();
 
-            string token = _token.CreateToken(novoUsuario.Email, novoUsuario.IdUsuario.ToString(), novoUsuario.Nome);
-            return Ok(token);
+            string jwtToken = _token.CreateToken(novoUsuario.Email, novoUsuario.IdUsuario.ToString(), novoUsuario.Nome);
+
+            return Ok(new { token = jwtToken, mensagem = "E-mail confirmado e conta criada com sucesso!" });
         }
 
         // DELETE: api/Usuarios/5
@@ -160,11 +202,6 @@ namespace RiscoERabisco.Controllers
         private bool UsuarioExists(int id)
         {
             return (_context.Usuarios?.Any(e => e.IdUsuario == id)).GetValueOrDefault();
-        }
-
-        private bool UsuarioEmailVerificar(string email)
-        {
-            return (_context.Usuarios?.Any(e => e.Email == email)).GetValueOrDefault();
         }
     }
 }
