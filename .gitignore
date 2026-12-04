@@ -424,3 +424,7 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Ignorar arquivos de configuração local com senhas
+appsettings.json
+appsettings.Development.json
