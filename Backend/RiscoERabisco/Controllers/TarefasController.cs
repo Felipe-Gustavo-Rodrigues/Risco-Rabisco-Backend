@@ -97,6 +97,7 @@ namespace RiscoERabisco.Controllers
                 return Forbid();
             }
 
+            tarefaExistente.Categoria = string.IsNullOrEmpty(tarefaDto.Categoria) ? "Geral" : tarefaDto.Categoria.Trim().ToLower();
             tarefaExistente.TextoTarefa = tarefaDto.TextoTarefa;
             tarefaExistente.StatusConclusao = tarefaDto.StatusConclusao;
 
@@ -165,6 +166,29 @@ namespace RiscoERabisco.Controllers
             return NoContent();
         }
 
+        // PATCH: api/Tarefas/categoria/5
+        [HttpPatch("categoria/{id}")]
+        public async Task<IActionResult> PatchCategoriaTarefa(int id, TarefasDto.UpdateCategoriaTarefaDto tarefaDto)
+        {
+            int idUsuarioLogado = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var tarefaExistente = await _context.Tarefas.FindAsync(id);
+
+            if (tarefaExistente == null)
+            {
+                return NotFound(new { mensagem = "Tarefa não encontrada." });
+            }
+
+            if (tarefaExistente.IdUsuario != idUsuarioLogado && idUsuarioLogado != 1)
+            {
+                return Forbid();
+            }
+
+            tarefaExistente.Categoria = string.IsNullOrEmpty(tarefaDto.Categoria) ? "Geral" : tarefaDto.Categoria.Trim().ToLower();
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
         // POST: api/Tarefas
         [HttpPost]
         public async Task<ActionResult<Tarefa>> PostTarefa(TarefasDto.CreateTarefaDto tarefaDto)
@@ -178,6 +202,7 @@ namespace RiscoERabisco.Controllers
 
             Tarefa novaTarefa = new Tarefa()
             {
+                Categoria = string.IsNullOrEmpty(tarefaDto.Categoria) ? "Geral" : tarefaDto.Categoria.Trim().ToLower(),
                 IdUsuario = idUsuarioLogado,
                 TextoTarefa = tarefaDto.TextoTarefa,
                 StatusConclusao = false,
