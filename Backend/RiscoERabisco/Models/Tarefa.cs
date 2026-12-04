@@ -15,5 +15,7 @@ public partial class Tarefa
 
     public DateTime DataCriacao { get; set; }
 
+    public string Categoria { get; set; } = "Geral";
+
     public virtual Usuario IdUsuarioNavigation { get; set; } = null!;
 }
