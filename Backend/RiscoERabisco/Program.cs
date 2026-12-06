@@ -33,7 +33,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddScoped<Token>();
-builder.Services.AddScoped<EmailService>();
+builder.Services.AddHttpClient<EmailService>();
 builder.Services.AddControllers();
 builder.Services.AddAuthentication(opt =>
 {
