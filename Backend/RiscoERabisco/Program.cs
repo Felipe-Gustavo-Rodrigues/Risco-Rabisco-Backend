@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using RiscoERabisco.Models;
 using RiscoERabisco.Services;
@@ -15,14 +17,28 @@ builder.Services.AddDbContext<DatabaseRiscoErabiscoContext>(options =>
         new MariaDbServerVersion(new Version(10, 4, 32))
     )
 );
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("CorsEspecifico", policy =>
+    {
+        policy.WithOrigins(
+                  "https://riscoerabisco.vercel.app",
+                  "http://localhost:3000"
+              )
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
 builder.Services.AddScoped<Token>();
-builder.Services.AddHttpClient<EmailService>();
+builder.Services.AddScoped<EmailService>();
 builder.Services.AddControllers();
-builder.Services.AddAuthentication(opt=>
+builder.Services.AddAuthentication(opt =>
 {
     opt.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
     opt.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-}).AddJwtBearer(opt=>
+}).AddJwtBearer(opt =>
 {
     opt.TokenValidationParameters = new TokenValidationParameters()
     {
@@ -38,7 +54,7 @@ builder.Services.AddAuthentication(opt=>
     };
 });
 
-builder.Services.AddAuthorization(opt =>
+builder.Services.AddAuthorization(opt=>
 {
     opt.AddPolicy("Adm", policy =>
     {
@@ -76,10 +92,13 @@ builder.Services.AddSwaggerGen(opt=>
 });
 
 
+
 var app = builder.Build();
 
 app.UseSwagger();
 app.UseSwaggerUI();
+
+app.UseCors("CorsEspecifico");
 
 app.UseHttpsRedirection();
 
