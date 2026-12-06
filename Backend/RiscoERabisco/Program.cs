@@ -24,6 +24,7 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(
                   "https://riscoerabisco.vercel.app",
+                  "https://risco-rabisco-backend.onrender.com",
                   "http://localhost:3000"
               )
               .AllowAnyMethod()
@@ -62,7 +63,6 @@ builder.Services.AddAuthorization(opt=>
     });
 });
 
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(opt=>
 {
