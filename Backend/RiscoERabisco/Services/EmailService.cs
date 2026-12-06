@@ -1,41 +1,39 @@
-﻿using System.Net;
-using System.Net.Mail;
+﻿using System.Text;
+using System.Text.Json;
 
 namespace RiscoERabisco.Services
 {
     public class EmailService
     {
+        private readonly HttpClient _httpClient;
         private readonly IConfiguration _configuration;
 
-        public EmailService(IConfiguration configuration)
+        public EmailService(HttpClient httpClient, IConfiguration configuration)
         {
+            _httpClient = httpClient;
             _configuration = configuration;
         }
 
         public async Task EnviarEmailAsync(string destinatario, string assunto, string mensagem)
         {
-            var smtpServer = _configuration["EmailSettings:Server"];
-            var smtpPort = int.Parse(_configuration["EmailSettings:Port"] ?? "587");
-            var remetenteEmail = _configuration["EmailSettings:SenderEmail"];
-            var remetenteSenha = _configuration["EmailSettings:SenderPassword"];
+            var apiKey = _configuration["Brevo:ApiKey"];
 
-            using var client = new SmtpClient(smtpServer, smtpPort)
+            var payload = new
             {
-                Credentials = new NetworkCredential(remetenteEmail, remetenteSenha),
-                EnableSsl = true
+                sender = new { name = "Risco e Rabisco", email = "riscoerabiscoempresarial@gmail.com" },
+                to = new[] { new { email = destinatario } },
+                subject = assunto,
+                htmlContent = mensagem
             };
 
-            var mailMessage = new MailMessage
-            {
-                From = new MailAddress(remetenteEmail!),
-                Subject = assunto,
-                Body = mensagem,
-                IsBodyHtml = true
-            };
+            var json = JsonSerializer.Serialize(payload);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            mailMessage.To.Add(destinatario);
+            _httpClient.DefaultRequestHeaders.Clear();
+            _httpClient.DefaultRequestHeaders.Add("api-key", apiKey);
 
-            await client.SendMailAsync(mailMessage);
+            var response = await _httpClient.PostAsync("https://api.brevo.com/v3/smtp/email", content);
+            response.EnsureSuccessStatusCode();
         }
     }
 }

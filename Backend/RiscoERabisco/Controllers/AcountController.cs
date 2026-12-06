@@ -92,7 +92,7 @@ namespace RiscoERabisco.Controllers
             _context.ResetSenhaToken.Add(registroToken);
             await _context.SaveChangesAsync();
 
-            var linkFrontend = $"http://localhost:3000/redefinir-senha?token={tokenGerado}&email={usuario.Email}";
+            var linkFrontend = $"https://riscoerabisco.vercel.app/redefinir-senha?token={tokenGerado}&email={usuario.Email}";
 
             var corpoHtml = $"<p>Você solicitou a recuperação de senha, se não solicitou nada apenas ignore essa mensagem.</p><p>Clique no link para redefinir: <a href='{linkFrontend}'>Redefinir Senha</a></p>";
 

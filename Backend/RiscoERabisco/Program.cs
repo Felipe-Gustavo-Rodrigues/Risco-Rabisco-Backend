@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using RiscoERabisco.Models;
 using RiscoERabisco.Services;
@@ -18,7 +16,7 @@ builder.Services.AddDbContext<DatabaseRiscoErabiscoContext>(options =>
     )
 );
 builder.Services.AddScoped<Token>();
-builder.Services.AddScoped<EmailService>();
+builder.Services.AddHttpClient<EmailService>();
 builder.Services.AddControllers();
 builder.Services.AddAuthentication(opt=>
 {
@@ -76,6 +74,7 @@ builder.Services.AddSwaggerGen(opt=>
         }
     });
 });
+
 
 var app = builder.Build();
 
